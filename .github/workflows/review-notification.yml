@@ -1,0 +1,38 @@
+
+name: Daily review notification
+
+on:
+  schedule:
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Google Cloud authentication
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/729440003306/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+          service_account: memory-cycle-notifier@memory-cycle.iam.gserviceaccount.com
+          project_id: memory-cycle
+
+      - name: Install Firebase Admin
+        run: npm install --no-save --package-lock=false firebase-admin@13.4.0
+
+      - name: Send review notification
+        env:
+          REVIEW_USER_UID: ${{ secrets.REVIEW_USER_UID }}
+        run: node send-review.mjs
